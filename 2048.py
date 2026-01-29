@@ -269,6 +269,13 @@ class Game2048:
             self.pending_grid = None
         return moved
 
+    def get_state(self, grid):
+        """為 AI 提供當前網格狀態"""
+        import torch
+        state = np.copy(grid).flatten()
+        state = np.where(state > 0, np.log2(state), 0)
+        return torch.FloatTensor(state)
+
     def game_over(self):
         if 0 in self.grid:
             return False

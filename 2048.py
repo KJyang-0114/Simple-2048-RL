@@ -273,7 +273,10 @@ class Game2048:
         """為 AI 提供當前網格狀態"""
         import torch
         state = np.copy(grid).flatten()
-        state = np.where(state > 0, np.log2(state), 0)
+        encoded = np.zeros_like(state, dtype=np.float32)
+        nonzero = state > 0
+        encoded[nonzero] = np.log2(state[nonzero])
+        state = encoded
         return torch.FloatTensor(state)
 
     def game_over(self):

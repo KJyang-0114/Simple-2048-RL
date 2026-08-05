@@ -44,7 +44,10 @@ class Agent:
     def get_state(self, grid):
         # 將網格轉化為 log2 形式，讓模型更容易理解
         state = np.copy(grid).flatten()
-        state = np.where(state > 0, np.log2(state), 0)
+        encoded = np.zeros_like(state, dtype=np.float32)
+        nonzero = state > 0
+        encoded[nonzero] = np.log2(state[nonzero])
+        state = encoded
         return torch.FloatTensor(state).to(self.device)
 
     def act(self, state):

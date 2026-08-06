@@ -1,23 +1,21 @@
 # Simple 2048 RL
 
-**為了理解 reinforcement learning，我把 2048 當成環境，手寫 DQN、experience replay 與 epsilon-greedy 決策。**
+以 2048 作為 reinforcement-learning environment，實作 DQN、experience replay 與 epsilon-greedy policy。
 
-> A small, executable DQN experiment built to study state encoding, reward design, replay memory, and the gap between “runs” and “learns reliably.”
+![2048 game board](assets/game-board-actual.png)
 
-![Actual Pygame board rendered during verification](assets/game-board-actual.png)
-
-## 資料流
+## 學習流程
 
 ![DQN learning loop](assets/learning-loop.png)
 
 | 部件 | 實作 |
 |---|---|
-| State | 4×4 grid 展平為 16 維；非零 tile 使用 `log2` 編碼。 |
-| Action | `UP / DOWN / LEFT / RIGHT` 四個離散動作。 |
-| Policy | epsilon-greedy；從探索逐步轉向 model action。 |
-| Replay | `deque(maxlen=10000)` 儲存 transition，隨機抽 batch。 |
-| Update | Bellman target + MSE loss + Adam。 |
-| UI | Pygame 動畫棋盤，`A` 切換 AI 控制。 |
+| State | 4×4 grid 展平為 16 維，非零 tile 使用 `log2` 編碼 |
+| Action | `UP`、`DOWN`、`LEFT`、`RIGHT` |
+| Policy | Epsilon-greedy |
+| Replay | `deque(maxlen=10000)` 與隨機 batch |
+| Update | Bellman target、MSE loss、Adam |
+| UI | Pygame 棋盤，按 `A` 切換 AI 控制 |
 
 ## 核心程式
 
@@ -25,19 +23,19 @@
 |---|---|
 | ![DQN code](assets/dqn-code.png) | ![Training code](assets/training-code.png) |
 
-## 技術決策，與我學到的事
+## 實作重點
 
-1. **Tile 值不適合直接當輸入。** 2、4、8、16 的距離會快速放大，所以改用 `log2(tile)` 表示層級。
-2. **無效動作需要成本。** 當 move 無法改變棋盤，reward 為 -10，避免 agent 一直重複無效輸入。
-3. **程式能跑不等於學得好。** 沒有收斂曲線、多次 seed 實驗與 baseline，就不能宣稱 model 能穩定解出 2048。
-4. **執行警告也是錯誤證據。** PR98 重測時發現 `np.where` 仍會計算 `log2(0)`，已改成 masked encoding 並重測。
+### State encoding
 
-## 狀態與限制
+Tile 數值呈指數成長。使用 `log2(tile)` 表示層級，並以 mask 避免對空格計算 `log2(0)`。
 
-- 狀態：可執行學習實驗。
-- 已驗證：Pygame render、棋盤移動、16D state、DQN forward output 4 actions。
-- 未完成：target network、Double DQN、訓練指標記錄、固定 seed 比較。
-- 不宣稱：尚未量測的收斂速度、平均分數或 2048 達成率。
+### Reward
+
+有效移動依分數變化取得 reward；無效移動給予 -10，降低重複無效 action 的機率。
+
+### Replay training
+
+Transition 先存入 replay buffer，再隨機抽樣 batch。更新時依 Bellman equation 計算 target Q value。
 
 ## 執行
 
@@ -48,4 +46,9 @@ pip install -r requirements.txt
 python 2048.py
 ```
 
-Python 3.8+；主要依賴 PyTorch、NumPy、Pygame。
+## 限制
+
+- 尚未加入 target network 與 Double DQN。
+- 尚未記錄多組 seed、收斂曲線與 baseline。
+- 訓練結果會受初始化、探索率與執行時間影響。
+
